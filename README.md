@@ -1,6 +1,6 @@
 # Crawalerama
 
-Crawalerama is a Python command-line workflow for **authorized** browser crawling:
+Crawlerama is a Python command-line workflow for **authorized** browser crawling:
 
 1. Uses Chromium through Playwright to render and discover same-origin pages.
 2. Optionally signs in using credentials and selectors that *you explicitly provide*.
