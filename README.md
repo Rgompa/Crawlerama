@@ -1,4 +1,4 @@
-# Crawalerama
+# Crawlerama
 
 Crawlerama is a Python command-line workflow for **authorized** browser crawling:
 
