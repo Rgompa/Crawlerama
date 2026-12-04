@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Demo Shop - Sign in</title></head>
+  <body>
+    <h1>Sign in</h1>
+    <form id="login">
+      <label for="user">Username</label>
+      <input id="user" name="username" type="text" />
+      <label for="pass">Password</label>
+      <input id="pass" name="password" type="password" />
+      <button type="submit" data-test="login-button">Sign in</button>
+    </form>
+    <p id="error" role="alert" hidden>Invalid username or password.</p>
+    <a href="https://example.com/">External help</a>
+    <script>
+      document.getElementById('login').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const user = document.getElementById('user').value;
+        const pass = document.getElementById('pass').value;
+        if (user === 'demo' && pass === 's3cret!') {
+          localStorage.setItem('user', user);
+          location.href = '/dashboard.html';
+        } else {
+          document.getElementById('error').hidden = false;
+        }
+      });
+    </script>
+  </body>
+</html>

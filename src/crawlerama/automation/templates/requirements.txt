@@ -1,0 +1,4 @@
+pytest>=8.0
+pytest-playwright>=0.6
+pytest-html>=4.1
+python-dotenv>=1.0

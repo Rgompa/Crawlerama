@@ -1,8 +1,14 @@
 .env
 .venv/
 .DS_Store
+.idea/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.py[cod]
+*.egg-info/
+dist/
+
+# Runtime data: crawl results, generated automation suites, reports.
+workspace/
 artifacts/

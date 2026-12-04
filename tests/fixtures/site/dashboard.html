@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Demo Shop - Dashboard</title></head>
+  <body>
+    <script>
+      if (!localStorage.getItem('user')) location.replace('/index.html');
+    </script>
+    <nav>
+      <a href="/dashboard.html">Dashboard</a>
+      <a href="/orders.html">Orders</a>
+    </nav>
+    <h1>Dashboard</h1>
+    <p>Welcome back, <span id="who"></span>.</p>
+    <label for="search">Search products</label>
+    <input id="search" type="search" placeholder="Search" />
+    <select id="sort" aria-label="Sort by">
+      <option>Newest</option>
+      <option>Price</option>
+    </select>
+    <button type="button" style="display: none">Hidden action</button>
+    <script>document.getElementById('who').textContent = localStorage.getItem('user');</script>
+  </body>
+</html>

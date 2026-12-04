@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "crawlerama": {
+      "command": ".venv/bin/python",
+      "args": [
+        "-m",
+        "crawlerama.mcp_server"
+      ]
+    }
+  }
+}

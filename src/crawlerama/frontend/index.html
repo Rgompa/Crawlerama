@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crawlerama</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Crawlerama</span>
+      </div>
+      <button id="new-run" class="button primary block" type="button">New exploration</button>
+      <h2 class="sidebar-title">Runs</h2>
+      <nav id="run-list" class="run-list" aria-label="Runs"></nav>
+      <p id="model-name" class="sidebar-footer"></p>
+    </aside>
+    <main id="main" class="main"></main>
+    <div id="toast" class="toast" role="alert" hidden></div>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
