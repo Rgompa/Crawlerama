@@ -20,7 +20,7 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from tests.conftest import DEMO_PASSWORD, DEMO_USERNAME, LOGIN_PAGE_SOURCE, TEST_MODULE_SOURCE
+from selftests.conftest import DEMO_PASSWORD, DEMO_USERNAME, LOGIN_PAGE_SOURCE, TEST_MODULE_SOURCE
 
 pytestmark = pytest.mark.browser
 
@@ -41,6 +41,7 @@ async def assistant(tmp_path: Path) -> AsyncIterator[Call]:
         **{k: v for k, v in os.environ.items() if not k.startswith(("CRAWLER", "ANTHROPIC"))},
         "CRAWLERAMA_PORT": str(port),
         "CRAWLERAMA_WORKSPACE_DIR": str(tmp_path / "workspace"),
+        "CRAWLERAMA_SUITE_DIR": str(tmp_path / "suite"),
         "CRAWLERAMA_APP_USERNAME": DEMO_USERNAME,
         "CRAWLERAMA_APP_PASSWORD": DEMO_PASSWORD,
     }
@@ -90,7 +91,9 @@ async def test_a_chat_assistant_can_drive_a_whole_run(tmp_path: Path, demo_site:
 
 async def _drive_a_whole_run(call: Call, demo_site: str) -> None:
     # --- explore
-    text, is_error = await call("start_exploration", url=f"{demo_site}/index.html", max_pages=3)
+    text, is_error = await call(
+        "start_exploration", url=f"{demo_site}/index.html", max_pages=3, project="shop"
+    )
     assert not is_error, text
     run_id = re.search(r"Run ([0-9a-f]{12})", text).group(1)
     assert "Credentials are available through the placeholders" in text
@@ -138,11 +141,11 @@ async def _drive_a_whole_run(call: Call, demo_site: str) -> None:
     text, is_error = await call("begin_script_generation", run_id=run_id)
     assert not is_error and "class BasePage" in text and '"id": "TS-003"' in text
 
-    files = [{"path": "tests/test_shop.py", "content": TEST_MODULE_SOURCE}]
+    files = [{"path": "tests/shop/login/test_shop.py", "content": TEST_MODULE_SOURCE}]
     text, is_error = await call("save_test_files", run_id=run_id, files=files)
-    assert is_error and "pages/login_page.py with a LoginPage class is required" in text
+    assert is_error and "pages/shop/login_page.py with a LoginPage class is required" in text
 
-    files.append({"path": "pages/login_page.py", "content": LOGIN_PAGE_SOURCE})
+    files.append({"path": "pages/shop/login_page.py", "content": LOGIN_PAGE_SOURCE})
     text, is_error = await call("save_test_files", run_id=run_id, files=files, notes="n")
     assert not is_error and "Call run_tests" in text
 

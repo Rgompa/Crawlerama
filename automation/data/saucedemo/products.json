@@ -1,0 +1,20 @@
+{
+  "count": 6,
+  "backpack": {
+    "name": "Sauce Labs Backpack",
+    "slug": "sauce-labs-backpack",
+    "price": "$29.99"
+  },
+  "sorting": {
+    "price_low_to_high": {
+      "option": "Price (low to high)",
+      "first": "Sauce Labs Onesie",
+      "last": "Sauce Labs Fleece Jacket"
+    },
+    "name_z_to_a": {
+      "option": "Name (Z to A)",
+      "first": "Test.allTheThings() T-Shirt (Red)",
+      "last": "Sauce Labs Backpack"
+    }
+  }
+}

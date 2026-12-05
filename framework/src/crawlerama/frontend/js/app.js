@@ -196,6 +196,7 @@ function newRunView() {
         try {
           const run = await api.createRun({
             url: data.get("url"),
+            project: data.get("project"),
             username: data.get("username"),
             password: data.get("password"),
             max_pages: Number(data.get("max_pages")),
@@ -218,6 +219,16 @@ function newRunView() {
       placeholder: "https://app.example.com",
       autofocus: true,
     }),
+    field(
+      "Project name (optional)",
+      {
+        name: "project",
+        pattern: "[a-z][a-z0-9_]{0,39}",
+        placeholder: "taken from the URL, e.g. saucedemo",
+        autocomplete: "off",
+      },
+      "Names this application's sub-folders in the automation suite: lower-case letters, digits and underscores.",
+    ),
     h(
       "div",
       { class: "field-row" },
@@ -301,6 +312,7 @@ function runView(run) {
           "p",
           { class: "muted" },
           h("a", { href: run.url, target: "_blank", rel: "noreferrer" }, run.url),
+          ` · project ${run.project}`,
           ` · started ${formatDate(run.created_at)}`,
           run.uses_login && ` · signed in as ${run.username}`,
         ),
@@ -619,9 +631,10 @@ function textArea(label, name, value, rows) {
 // ------------------------------------------------------------ suite + runs
 
 function suiteSection(run, busy) {
-  const generated = (path) => /^(pages\/(?!__init__|base_page).+|tests\/test_.+)\.py$/.test(path);
+  const generated = (path) =>
+    /^(pages\/[^/]+\/(?!__init__).+\.py|tests\/[^/]+\/[^/]+\/test_.+\.py|data\/[^/]+\/.+\.json)$/.test(path);
   if (!state.file.path || !run.generated_files.includes(state.file.path)) {
-    const first = run.generated_files.find((path) => path.startsWith("tests/test_")) || run.generated_files[0];
+    const first = run.generated_files.find((path) => /^tests\/[^/]+\/[^/]+\/test_/.test(path)) || run.generated_files[0];
     selectFile(run.id, first);
   }
 

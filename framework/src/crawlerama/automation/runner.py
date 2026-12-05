@@ -11,35 +11,44 @@ from pathlib import Path
 
 from crawlerama.models import Credentials, ExecutionSummary, TestResult, utc_now
 
-REPORTS_DIR = "reports"
-JUNIT_FILE = f"{REPORTS_DIR}/junit.xml"
-HTML_REPORT_FILE = f"{REPORTS_DIR}/report.html"
-LOG_FILE = f"{REPORTS_DIR}/pytest.log"
 _LOG_TAIL_CHARS = 12_000
 
 
+def reports_dir(project: str) -> str:
+    """Where a project's results go, relative to the automation root."""
+    return f"reports/{project}"
+
+
+def html_report_file(project: str) -> str:
+    return f"{reports_dir(project)}/report.html"
+
+
 async def run_suite(
-    project_dir: Path,
+    suite_dir: Path,
+    project: str,
     *,
     base_url: str,
     credentials: Credentials | None,
     headed: bool,
     timeout_seconds: int,
 ) -> ExecutionSummary:
-    reports = project_dir / REPORTS_DIR
-    shutil.rmtree(reports, ignore_errors=True)
-    reports.mkdir(parents=True)
+    """Run one project's tests from the automation root; its reports are replaced."""
+    reports = reports_dir(project)
+    junit_file = f"{reports}/junit.xml"
+    shutil.rmtree(suite_dir / reports, ignore_errors=True)
+    (suite_dir / reports).mkdir(parents=True)
 
     command = [
         sys.executable,
         "-m",
         "pytest",
-        f"--junitxml={JUNIT_FILE}",
-        f"--html={HTML_REPORT_FILE}",
+        f"tests/{project}",
+        f"--junitxml={junit_file}",
+        f"--html={html_report_file(project)}",
         "--self-contained-html",
         "--tracing=retain-on-failure",
         "--screenshot=only-on-failure",
-        f"--output={REPORTS_DIR}/artifacts",
+        f"--output={reports}/artifacts",
         "-p",
         "no:cacheprovider",
     ]
@@ -49,8 +58,8 @@ async def run_suite(
     started_at = utc_now()
     process = await asyncio.create_subprocess_exec(
         *command,
-        cwd=project_dir,
-        env=_suite_environment(base_url, credentials),
+        cwd=suite_dir,
+        env=_suite_environment(project, base_url, credentials),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )
@@ -66,8 +75,8 @@ async def run_suite(
         await process.wait()
         raise
 
-    (project_dir / LOG_FILE).write_text(log, encoding="utf-8")
-    results = parse_junit(project_dir / JUNIT_FILE)
+    (suite_dir / reports / "pytest.log").write_text(log, encoding="utf-8")
+    results = parse_junit(suite_dir / junit_file)
     return ExecutionSummary(
         started_at=started_at,
         finished_at=utc_now(),
@@ -78,23 +87,27 @@ async def run_suite(
         errors=sum(result.outcome == "error" for result in results),
         skipped=sum(result.outcome == "skipped" for result in results),
         results=results,
-        report_available=(project_dir / HTML_REPORT_FILE).is_file(),
+        report_available=(suite_dir / html_report_file(project)).is_file(),
         log_tail=log[-_LOG_TAIL_CHARS:],
     )
 
 
-def _suite_environment(base_url: str, credentials: Credentials | None) -> dict[str, str]:
-    # Generated code has no use for Crawlerama's own secrets, so it does not receive them.
+def _suite_environment(
+    project: str, base_url: str, credentials: Credentials | None
+) -> dict[str, str]:
+    # The suite has no use for Crawlerama's own settings, so they are not passed on.
     environment = {
         key: value
         for key, value in os.environ.items()
         if not key.startswith(("ANTHROPIC_", "CRAWLERAMA_"))
     }
-    environment["APP_BASE_URL"] = base_url
+    # The project's own variables win over anything general in the suite's settings.
+    prefix = project.upper()
+    environment[f"{prefix}_BASE_URL"] = base_url
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     if credentials is not None:
-        environment["APP_USERNAME"] = credentials.username
-        environment["APP_PASSWORD"] = credentials.password
+        environment[f"{prefix}_USERNAME"] = credentials.username
+        environment[f"{prefix}_PASSWORD"] = credentials.password
     return environment
 
 

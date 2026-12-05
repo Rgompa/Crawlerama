@@ -45,11 +45,12 @@ class _Fakes:
 
     async def _generate(self, **kwargs: Any) -> tuple[list[str], str]:
         self.calls["generate"] = kwargs
-        write_scaffold(kwargs["project_dir"], "https://app.test")
-        return list_project_files(kwargs["project_dir"]), "Assumed the dashboard heading."
+        write_scaffold(kwargs["suite_dir"], kwargs["project"], "https://app.test")
+        files = list_project_files(kwargs["suite_dir"], kwargs["project"])
+        return files, "Assumed the dashboard heading."
 
-    async def _run(self, project_dir: Path, **kwargs: Any) -> ExecutionSummary:
-        self.calls["run"] = kwargs
+    async def _run(self, suite_dir: Path, project: str, **kwargs: Any) -> ExecutionSummary:
+        self.calls["run"] = {**kwargs, "project": project}
         result = TestResult(name="test_one", scenario_id="TS-001", outcome="passed")
         return ExecutionSummary(
             started_at=utc_now(), finished_at=utc_now(), exit_code=0, total=1, passed=1,
@@ -108,7 +109,9 @@ def test_full_workflow(client: TestClient, fakes: _Fakes, settings: Settings) ->
     assert client.post(f"/api/runs/{run_id}/generate").status_code == 202
     run = _wait_for(client, run_id, "scripts_ready")
     assert [s.id for s in fakes.calls["generate"]["scenarios"]] == ["TS-001"]
-    assert "conftest.py" in run["generated_files"]
+    assert run["project"] == "app"  # derived from the URL
+    assert fakes.calls["generate"]["project"] == "app"
+    assert "tests/app/conftest.py" in run["generated_files"]
     assert run["generation_notes"] == "Assumed the dashboard heading."
 
     source = client.get(f"/api/runs/{run_id}/files/pages/base_page.py")
@@ -119,6 +122,7 @@ def test_full_workflow(client: TestClient, fakes: _Fakes, settings: Settings) ->
     run = _wait_for(client, run_id, "executed")
     assert run["execution"]["passed"] == 1
     assert fakes.calls["run"]["base_url"] == "https://app.test"
+    assert fakes.calls["run"]["project"] == "app"
     assert fakes.calls["run"]["credentials"].username == "demo"
     assert fakes.calls["run"]["headed"] is True
 
@@ -149,6 +153,8 @@ def test_failed_exploration_is_reported(client: TestClient, fakes: _Fakes) -> No
         {"username": "demo"},
         {"max_pages": 0},
         {"max_pages": 999},
+        {"project": "Not Valid"},
+        {"project": "class"},
     ],
 )
 def test_invalid_requests_are_rejected(client: TestClient, overrides: dict[str, Any]) -> None:

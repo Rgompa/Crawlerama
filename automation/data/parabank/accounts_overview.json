@@ -1,0 +1,5 @@
+{
+  "heading": "Accounts Overview",
+  "currency_pattern": "^-?\\$[\\d,]+\\.\\d{2}$",
+  "total_label": "Total"
+}

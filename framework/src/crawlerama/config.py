@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -39,15 +40,26 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8000
     workspace_dir: Path = Path("workspace")
+    # Root of the generated automation suites; every project gets its own sub-folder in
+    # config/, data/, pages/, tests/ and reports/ below it.
+    suite_dir: Path = Path("automation")
 
     default_max_pages: int = 10
     max_pages_limit: int = 50
     navigation_timeout_ms: int = 20_000
     test_timeout_seconds: int = 1800
 
-    def saved_credentials(self) -> Credentials | None:
-        if self.app_username and self.app_password:
-            return Credentials(username=self.app_username, password=self.app_password)
+    def saved_credentials(self, project: str) -> Credentials | None:
+        """Sign-in details from the environment: the project's own, else the general ones.
+
+        A project's own are ``<PROJECT>_USERNAME`` and ``<PROJECT>_PASSWORD``, for example
+        ``SAUCEDEMO_USERNAME``, the same variables its generated suite reads.
+        """
+        prefix = project.upper()
+        username = os.environ.get(f"{prefix}_USERNAME") or self.app_username
+        password = os.environ.get(f"{prefix}_PASSWORD") or self.app_password
+        if username and password:
+            return Credentials(username=username, password=password)
         return None
 
 

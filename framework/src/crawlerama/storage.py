@@ -22,7 +22,7 @@ def new_run_id() -> str:
 
 
 class RunStore:
-    """Layout: ``<workspace>/runs/<run id>/run.json`` plus ``automation/`` for generated code."""
+    """Layout: ``<workspace>/runs/<run id>/run.json``."""
 
     def __init__(self, workspace_dir: Path) -> None:
         self._root = workspace_dir.resolve() / "runs"
@@ -33,9 +33,6 @@ class RunStore:
         if not _RUN_ID.fullmatch(run_id):
             raise RunNotFoundError(run_id)
         return self._root / run_id
-
-    def automation_dir(self, run_id: str) -> Path:
-        return self.run_dir(run_id) / "automation"
 
     def save(self, run: Run) -> None:
         run.updated_at = utc_now()

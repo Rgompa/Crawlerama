@@ -6,7 +6,6 @@ build-backend = "hatchling.build"
 name = "crawlerama"
 version = "1.0.0"
 description = "AI-guided web application exploration, test scenario review, and pytest + Playwright automation generation."
-readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "anthropic>=2.17.0",
@@ -35,15 +34,18 @@ crawlerama-mcp = "crawlerama.mcp_server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/crawlerama"]
 
+# Crawlerama's own tests. The generated suites are configured in automation/pytest.ini.
 [tool.pytest.ini_options]
+testpaths = ["selftests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
-testpaths = ["tests"]
-markers = ["browser: needs a local Chromium installed through Playwright"]
+addopts = "-ra"
+markers = ["browser: needs a real Chromium browser"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["workspace", "src/crawlerama/automation/templates"]
+extend-exclude = ["src/crawlerama/automation/templates"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

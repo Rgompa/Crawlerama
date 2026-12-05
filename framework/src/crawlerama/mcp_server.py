@@ -113,14 +113,27 @@ async def _call(tool: str, **args: Any) -> str:
 
 
 @server.tool(structured_output=False)
-async def start_exploration(url: str, max_pages: int = 10, show_browser: bool = False) -> str:
+async def start_exploration(
+    url: str, max_pages: int = 10, show_browser: bool = False, project: str = ""
+) -> str:
     """Open a web application in a browser and begin exploring it.
 
     Only for applications the user owns or is authorized to test. Sign-in credentials, if
-    any, are read from the project's .env file; never ask for them in chat. Returns the run
-    id, how to explore, and the first page snapshot.
+    any, are read from the .env file; never ask for them in chat. Returns the run id, how to
+    explore, and the first page snapshot.
+
+    project names the sub-folders the application's automation suite is kept in (lower-case
+    letters, digits and underscores). Leave it empty to derive it from the URL, unless the
+    user gave a name. Exploring a site again under the same project regenerates that
+    project's suite.
     """
-    return await _call("start_exploration", url=url, max_pages=max_pages, show_browser=show_browser)
+    return await _call(
+        "start_exploration",
+        url=url,
+        max_pages=max_pages,
+        show_browser=show_browser,
+        project=project,
+    )
 
 
 @server.tool(structured_output=False)
@@ -232,11 +245,12 @@ async def begin_script_generation(run_id: str) -> str:
 
 @server.tool(structured_output=False)
 async def save_test_files(run_id: str, files: list[FileInput], notes: str = "") -> str:
-    """Submit all page objects and test modules at once.
+    """Submit all page objects, test modules and test data files at once.
 
-    Paths must be pages/<name>_page.py or tests/test_<feature>.py. If validation finds
-    problems nothing is saved and they are listed; fix them and submit the full set again.
-    Use notes to tell the reviewer about assumptions.
+    Paths must be pages/<project>/<name>_page.py, tests/<project>/<feature>/test_<name>.py or
+    data/<project>/<name>.json, with the run's project name. If validation finds problems
+    nothing is saved and they are listed; fix them and submit the full set again. Use notes
+    to tell the reviewer about assumptions.
     """
     return await _call("save_test_files", run_id=run_id, files=files, notes=notes)
 

@@ -16,7 +16,7 @@ from crawlerama.api.schemas import (
     run_summary,
     run_view,
 )
-from crawlerama.automation.runner import HTML_REPORT_FILE
+from crawlerama.automation.runner import html_report_file
 from crawlerama.models import Run
 from crawlerama.services.pipeline import RunManager
 
@@ -54,6 +54,7 @@ async def create_run(body: CreateRunRequest, request: Request) -> dict[str, Any]
         raise HTTPException(422, f"The page limit cannot exceed {limit}.")
     run = await _manager(request).create(
         url=body.url,
+        project=body.project,
         credentials=body.credentials(),
         max_pages=body.max_pages,
         show_browser=body.show_browser,
@@ -113,14 +114,13 @@ async def read_generated_file(run_id: str, path: str, request: Request) -> str:
     # Only files the generator listed can be read, which also rules out path tricks.
     if path not in manager.get(run_id).generated_files:
         raise HTTPException(404, "No such generated file.")
-    return (manager.project_dir(run_id) / path).read_text(encoding="utf-8")
+    return (manager.suite_dir / path).read_text(encoding="utf-8")
 
 
 @router.get("/runs/{run_id}/report")
 async def get_report(run_id: str, request: Request) -> FileResponse:
     manager = _manager(request)
-    manager.get(run_id)
-    report = manager.project_dir(run_id) / HTML_REPORT_FILE
+    report = manager.suite_dir / html_report_file(manager.get(run_id).project)
     if not report.is_file():
         raise HTTPException(404, "No report yet. Run the tests first.")
     # The report embeds output from the application under test. The sandbox gives it its own

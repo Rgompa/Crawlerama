@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import keyword
+import re
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 def utc_now() -> datetime:
@@ -172,6 +175,8 @@ class Run(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
     url: str
+    # Names the sub-folder this application's suite lives in; see project_name_from_url.
+    project: str = ""
     username: str = ""
     uses_login: bool = False
     max_pages: int = 10
@@ -185,3 +190,30 @@ class Run(BaseModel):
     generated_files: list[str] = Field(default_factory=list)
     generation_notes: str = ""
     execution: ExecutionSummary | None = None
+
+    @model_validator(mode="after")
+    def _default_project(self) -> Run:
+        if not self.project:
+            self.project = project_name_from_url(self.url)
+        return self
+
+
+PROJECT_NAME_PATTERN = r"^[a-z][a-z0-9_]{0,39}$"
+
+
+def is_valid_project_name(name: str) -> bool:
+    """A project name is a folder name and a Python package name at once."""
+    return bool(re.fullmatch(PROJECT_NAME_PATTERN, name)) and not keyword.iskeyword(name)
+
+
+def project_name_from_url(url: str) -> str:
+    """Derive a project name from a URL's host: https://www.saucedemo.com -> saucedemo."""
+    host = (urlsplit(url).hostname or "").lower().removeprefix("www.")
+    is_ip_address = bool(re.fullmatch(r"[0-9.]+", host)) or ":" in host
+    labels = host.split(".")
+    if not is_ip_address and len(labels) > 1:
+        labels = labels[:-1]  # the top-level domain says nothing about the application
+    name = re.sub(r"[^a-z0-9]+", "_", "_".join(labels)).strip("_")[:40].rstrip("_")
+    if not name or name[0].isdigit():
+        name = f"site_{name}"[:40].rstrip("_")
+    return name if is_valid_project_name(name) else "site"

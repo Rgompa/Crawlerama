@@ -1,0 +1,17 @@
+{
+  "wrong_password": "not-the-real-password",
+  "error_heading": "Error!",
+  "login_heading": "Customer Login",
+  "overview_heading": "Accounts Overview",
+  "welcome_pattern": "^Welcome\\s+\\S+",
+  "account_services": [
+    "Open New Account",
+    "Accounts Overview",
+    "Transfer Funds",
+    "Bill Pay",
+    "Find Transactions",
+    "Update Contact Info",
+    "Request Loan",
+    "Log Out"
+  ]
+}

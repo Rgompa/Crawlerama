@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from crawlerama.models import Credentials, Run, ScenarioStatus
+from crawlerama.models import Credentials, Run, ScenarioStatus, is_valid_project_name
 
 
 class _CredentialFields(BaseModel):
@@ -28,6 +28,8 @@ class _CredentialFields(BaseModel):
 
 class CreateRunRequest(_CredentialFields):
     url: str
+    # Names the suite's folders; empty derives it from the URL.
+    project: str = ""
     max_pages: int = Field(default=10, ge=1)
     show_browser: bool = False
     authorized: bool = False
@@ -39,6 +41,17 @@ class CreateRunRequest(_CredentialFields):
         parts = urlsplit(value)
         if parts.scheme not in {"http", "https"} or not parts.netloc:
             raise ValueError("Enter a full URL starting with http:// or https://.")
+        return value
+
+    @field_validator("project")
+    @classmethod
+    def _project_name(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value and not is_valid_project_name(value):
+            raise ValueError(
+                "Use lower-case letters, digits and underscores, starting with a letter "
+                "(at most 40 characters)."
+            )
         return value
 
     @field_validator("authorized")
@@ -72,6 +85,7 @@ def run_summary(run: Run) -> dict[str, Any]:
     return {
         "id": run.id,
         "url": run.url,
+        "project": run.project,
         "status": run.status,
         "created_at": run.created_at,
         "updated_at": run.updated_at,

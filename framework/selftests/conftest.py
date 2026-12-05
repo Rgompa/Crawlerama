@@ -54,7 +54,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page, expect
 
-from pages.login_page import LoginPage
+from pages.shop.login_page import LoginPage
 
 
 @pytest.mark.scenario("TS-001")
@@ -98,7 +98,12 @@ def demo_site() -> Iterator[str]:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(_env_file=None, workspace_dir=tmp_path / "workspace", driver="api")
+    return Settings(
+        _env_file=None,
+        workspace_dir=tmp_path / "workspace",
+        suite_dir=tmp_path / "suite",  # never the real automation folder
+        driver="api",
+    )
 
 
 @pytest.fixture

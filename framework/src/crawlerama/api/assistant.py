@@ -19,7 +19,7 @@ from crawlerama.crawler import CrawlError
 from crawlerama.crawler.browser import BrowserActionError, origin_of
 from crawlerama.crawler.explorer import BROWSER_TOOLS
 from crawlerama.crawler.formatting import render_crawl
-from crawlerama.models import Run, RunStatus, ScenarioStatus
+from crawlerama.models import Run, RunStatus, ScenarioStatus, project_name_from_url
 from crawlerama.scenarios.generator import ScenarioPlan
 from crawlerama.services.pipeline import ConflictError, RunManager
 from crawlerama.storage import RunNotFoundError
@@ -76,9 +76,9 @@ class Assistant:
     # -------------------------------------------------------------------- tools
 
     async def _start_exploration(self, args: dict[str, Any]) -> str:
-        credentials = self._settings.saved_credentials()
         request = CreateRunRequest(
             url=args["url"],
+            project=args.get("project", ""),
             max_pages=args.get("max_pages", self._settings.default_max_pages),
             show_browser=args.get("show_browser", False),
             authorized=True,
@@ -90,9 +90,11 @@ class Assistant:
                 "Crawlerama is set to call the Claude API itself (CRAWLERAMA_DRIVER=api). "
                 "Set CRAWLERAMA_DRIVER=assistant in .env and restart it to explore from chat."
             )
+        project = request.project or project_name_from_url(request.url)
         run = await self._manager.create(
             url=request.url,
-            credentials=credentials,
+            project=project,
+            credentials=self._settings.saved_credentials(project),
             max_pages=request.max_pages,
             show_browser=request.show_browser,
         )
@@ -103,7 +105,8 @@ class Assistant:
         if not runs:
             return "There are no runs yet. Use start_exploration."
         return "\n".join(
-            f"{run.id}  {run.status.value:<22}{run.url}  (started {run.created_at:%Y-%m-%d %H:%M})"
+            f"{run.id}  {run.status.value:<22}{run.project}  {run.url}  "
+            f"(started {run.created_at:%Y-%m-%d %H:%M})"
             for run in runs
         )
 
@@ -153,7 +156,9 @@ class Assistant:
 
     async def _brief(self, run: Run) -> str:
         """Where the run stands and what the assistant should do next."""
-        head = f"Run {run.id} for {run.url} is in state '{run.status.value}'."
+        head = (
+            f"Run {run.id} for {run.url} (project {run.project}) is in state '{run.status.value}'."
+        )
         match run.status:
             case RunStatus.FAILED:
                 return f"{head}\nIt failed: {run.error}\nStart a new exploration to try again."
@@ -178,15 +183,18 @@ class Assistant:
                 approved = self._manager.approved_scenarios(run)
                 return (
                     f"{head}\n\n{SCRIPT_SYSTEM}\n"
-                    "Submit every page object and test module together in one save_test_files "
-                    f"call with run_id {run.id}. The files are validated, written into "
-                    f"{self._manager.project_dir(run.id)} and formatted for you.\n\n"
-                    f"{build_prompt(origin_of(run.url), run.crawl, approved)}"
+                    "Submit every page object, test module and data file together in one "
+                    f"save_test_files call with run_id {run.id}. The files are validated, "
+                    f"written under {self._manager.suite_dir} and formatted for you. They "
+                    f"replace the files of the previous generation of project {run.project}; "
+                    "other projects are not touched.\n\n"
+                    f"{build_prompt(run.project, origin_of(run.url), run.crawl, approved)}"
                 )
             case RunStatus.SCRIPTS_READY:
                 error = f"\nThe last attempt reported: {run.error}" if run.error else ""
                 return (
-                    f"{head}{error}\nThe suite is in {self._manager.project_dir(run.id)}. "
+                    f"{head}{error}\nThe suite is in {self._manager.suite_dir}, in the "
+                    f"{run.project} sub-folders of config, data, pages and tests. "
                     f"Call run_tests to run it. The user can read the code at {self._ui_url(run)}."
                 )
             case RunStatus.EXECUTING:
@@ -231,8 +239,8 @@ class Assistant:
         if summary.total == 0:
             lines.append(f"pytest could not run the tests:\n{summary.log_tail[-2000:]}")
         lines.append(
-            f"\nThe HTML report and traces are at {self._ui_url(run)}; the project is in "
-            f"{self._manager.project_dir(run.id)}. To fix failing tests, call "
+            f"\nThe HTML report and traces are at {self._ui_url(run)} and in "
+            f"{self._manager.suite_dir / 'reports' / run.project}. To fix failing tests, call "
             "begin_script_generation and submit the corrected complete set with save_test_files, "
             "then run_tests again. Tell the user the outcome; do not weaken an assertion just "
             "to make a test pass."

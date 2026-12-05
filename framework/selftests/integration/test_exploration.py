@@ -12,7 +12,7 @@ from crawlerama.crawler.browser import BrowserActionError, BrowserSession
 from crawlerama.crawler.explorer import CrawlError, Explorer
 from crawlerama.crawler.formatting import render_snapshot
 from crawlerama.models import Credentials
-from tests.conftest import DEMO_PASSWORD, DEMO_USERNAME
+from selftests.conftest import DEMO_PASSWORD, DEMO_USERNAME
 
 pytestmark = pytest.mark.browser
 

@@ -1,0 +1,12 @@
+{
+  "buyer": {
+    "first_name": "Test",
+    "last_name": "User",
+    "postal_code": "12345"
+  },
+  "overview": {
+    "item_total": "Item total: $29.99",
+    "tax": "Tax: $2.40",
+    "total": "Total: $32.39"
+  }
+}

@@ -1,0 +1,8 @@
+[
+  "data/parabank/accounts_overview.json",
+  "data/parabank/login.json",
+  "pages/parabank/accounts_overview_page.py",
+  "pages/parabank/login_page.py",
+  "tests/parabank/accounts_overview/test_accounts_overview.py",
+  "tests/parabank/login/test_login.py"
+]

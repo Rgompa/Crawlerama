@@ -46,6 +46,7 @@ from crawlerama.models import (
     RunStatus,
     Scenario,
     ScenarioStatus,
+    is_valid_project_name,
 )
 from crawlerama.scenarios.generator import ScenarioGenerator, ScenarioPlan, to_scenarios
 from crawlerama.storage import RunNotFoundError, RunStore, new_run_id
@@ -141,17 +142,32 @@ class RunManager:
     def _credentials_for(self, run: Run) -> Credentials | None:
         if not run.uses_login:
             return None
-        return self._credentials.get(run.id) or self._settings.saved_credentials()
+        return self._credentials.get(run.id) or self._settings.saved_credentials(run.project)
 
-    def project_dir(self, run_id: str) -> Path:
-        return self._store.automation_dir(run_id)
+    @property
+    def suite_dir(self) -> Path:
+        """Root of the generated suites; each project has its own sub-folders below it."""
+        return self._settings.suite_dir.resolve()
 
     # ----------------------------------------------------------------- commands
 
     async def create(
-        self, *, url: str, credentials: Credentials | None, max_pages: int, show_browser: bool
+        self,
+        *,
+        url: str,
+        credentials: Credentials | None,
+        max_pages: int,
+        show_browser: bool,
+        project: str = "",
     ) -> Run:
+        """Start a run. ``project`` names the suite's folders; empty derives it from the URL."""
+        if project and not is_valid_project_name(project):
+            raise ConflictError(
+                "A project name starts with a lower-case letter and contains only lower-case "
+                "letters, digits and underscores (at most 40 characters)."
+            )
         run = Run(
+            project=project,
             driver=self._settings.driver,
             id=new_run_id(),
             url=url,
@@ -210,7 +226,7 @@ class RunManager:
         if not any(s.status is ScenarioStatus.APPROVED for s in run.scenarios):
             raise ConflictError("Approve at least one scenario to generate scripts.")
         if run.driver == "assistant":
-            write_scaffold(self.project_dir(run.id), origin_of(run.url))
+            write_scaffold(self.suite_dir, run.project, origin_of(run.url))
             self._enter(
                 run,
                 RunStatus.GENERATING_SCRIPTS,
@@ -230,7 +246,8 @@ class RunManager:
         if self.needs_credentials(run):
             raise ConflictError(
                 "Credentials are needed to run the tests. Enter them in the web UI, or set "
-                "CRAWLERAMA_APP_USERNAME and CRAWLERAMA_APP_PASSWORD in .env and restart."
+                f"{run.project.upper()}_USERNAME and {run.project.upper()}_PASSWORD in .env "
+                "and restart."
             )
         self._enter(run, RunStatus.EXECUTING, "Running the generated tests.")
         self._start(run, self._execute(run, headed), on_failure=RunStatus.SCRIPTS_READY)
@@ -317,6 +334,7 @@ class RunManager:
         approved = self.approved_scenarios(run)
         problems = validate_suite(
             suite,
+            project=run.project,
             scenario_ids=[scenario.id for scenario in approved],
             login_required=run.crawl.login_status == "succeeded",
         )
@@ -326,7 +344,8 @@ class RunManager:
                 + "\n- ".join(problems)
             )
         run.generated_files = await write_suite(
-            self.project_dir(run.id),
+            self.suite_dir,
+            run.project,
             origin_of(run.url),
             suite,
             lambda message: self._log(run, message),
@@ -368,9 +387,10 @@ class RunManager:
         approved = self.approved_scenarios(run)
         run.generated_files, run.generation_notes = await self._services.generate_scripts(
             start_url=run.url,
+            project=run.project,
             crawl=run.crawl,
             scenarios=approved,
-            project_dir=self.project_dir(run.id),
+            suite_dir=self.suite_dir,
             emit=lambda message: self._log(run, message),
         )
         run.execution = None
@@ -382,7 +402,8 @@ class RunManager:
 
     async def _execute(self, run: Run, headed: bool) -> None:
         run.execution = await self._services.run_suite(
-            self.project_dir(run.id),
+            self.suite_dir,
+            run.project,
             base_url=origin_of(run.url),
             credentials=self._credentials_for(run),
             headed=headed,

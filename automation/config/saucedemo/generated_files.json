@@ -1,0 +1,16 @@
+[
+  "data/saucedemo/checkout.json",
+  "data/saucedemo/products.json",
+  "data/saucedemo/users.json",
+  "pages/saucedemo/cart_page.py",
+  "pages/saucedemo/checkout_information_page.py",
+  "pages/saucedemo/checkout_overview_page.py",
+  "pages/saucedemo/inventory_page.py",
+  "pages/saucedemo/login_page.py",
+  "pages/saucedemo/product_page.py",
+  "tests/saucedemo/cart/test_cart.py",
+  "tests/saucedemo/catalogue/test_catalogue.py",
+  "tests/saucedemo/checkout/test_checkout.py",
+  "tests/saucedemo/login/test_login.py",
+  "tests/saucedemo/session/test_session.py"
+]
